@@ -67,32 +67,47 @@ Or specify a version directly:
 
 ## What the Script Does
 
-### Step 1 — Preflight Checks
+### Preflight
 
-- Verifies you're running on the correct motherboard (reads `/sys/class/dmi/id/board_name`)
-- Compares current BIOS version against the target
-- Checks `journalctl` for the RDSEED32 bug in the current boot
-- Shows current AMD microcode version
+- Reads board identity from `/sys/class/dmi/id/board_name` and warns if it doesn't match the ROG Crosshair X870E Hero
+- Shows current BIOS version, board vendor, and AMD microcode revision
+- Scans `journalctl -b -k` for the `RDSEED32 is broken` kernel message so you can confirm the bug is present before updating
 
-### Step 2 — Download BIOS
+### Version Selection
 
-- Fetches a signed download token from the ASUS CDN API
-- Downloads the BIOS ZIP file (~35MB) from ASUS servers
+- Displays a table of available BIOS versions with type (Stable/Beta), release date, and AGESA version
+- Prompts you to pick a version (defaults to 2102, the latest)
+- Can also be passed as a CLI argument: `./update-bios.sh 1805`
+- Compares your current BIOS against the selected version and warns if you're already up to date
+
+### Step 1 — Download BIOS
+
+- Fetches a signed download token from the ASUS CDN API (`cdnta.asus.com`)
+- Downloads the BIOS ZIP file (~35MB) from ASUS servers using the signed URL
+- Caches the download in `/tmp/asus-bios-update/` so re-runs don't re-download
 - Falls back to manual download instructions if the CDN is unavailable
 
-### Step 3 — Extract CAP File
+### Step 2 — Extract CAP File
 
-- Extracts the `.CAP` firmware image from the ZIP
-- Creates two copies:
-  - **Original name** (e.g., `ROG-CROSSHAIR-X870E-HERO-ASUS-2102.CAP`) — for EZ Flash
-  - **`A5558.CAP`** — renamed for USB BIOS Flashback compatibility
+- Extracts the `.CAP` firmware image from the ZIP using `unzip` or `bsdtar`
+- Searches recursively in case the CAP is nested inside subdirectories
+- Shows the filename and size for confirmation
+
+### Step 3 — Prepare Files
+
+- Creates two copies of the CAP file in `/tmp/asus-bios-update/usb-ready/`:
+  - **Original name** (e.g., `ROG-CROSSHAIR-X870E-HERO-ASUS-2102.CAP`) — for EZ Flash from the BIOS menu
+  - **`A5558.CAP`** — the required filename for USB BIOS Flashback on this board
 
 ### Step 4 — USB Drive Setup
 
-- Lists connected USB drives
-- Optionally formats a USB drive as FAT32 (with confirmation)
-- Copies the CAP file(s) to the USB drive
-- Safely unmounts when done
+- Lists connected USB drives via `lsblk`
+- Prompts you to select a drive or skip (for manual copy)
+- Safety checks: verifies the device is actually USB transport, warns if not
+- Checks filesystem type — BIOS Flashback requires FAT32
+- Optionally formats the USB partition as FAT32 (with explicit confirmation, warns about data loss)
+- Copies both CAP files to the USB, runs `sync`, and safely unmounts
+- Prints step-by-step flashing instructions for both EZ Flash and Flashback methods
 
 ## Flashing the BIOS
 
