@@ -35,7 +35,6 @@ echo "Current system:"
 echo "  Board:   ${CURRENT_BOARD}"
 echo "  Vendor:  ${CURRENT_VENDOR}"
 echo "  BIOS:    ${CURRENT_BIOS}"
-echo "  Target:  ${BIOS_VERSION}"
 echo ""
 
 if [[ "$CURRENT_BOARD" != *"CROSSHAIR X870E HERO"* ]]; then
@@ -46,15 +45,6 @@ if [[ "$CURRENT_BOARD" != *"CROSSHAIR X870E HERO"* ]]; then
     if [[ "$CONFIRM" != [yY] ]]; then
         echo "Aborted."
         exit 1
-    fi
-fi
-
-if [[ "$CURRENT_BIOS" == "$BIOS_VERSION" ]] || [[ "$CURRENT_BIOS" -ge "$BIOS_VERSION" ]] 2>/dev/null; then
-    echo "Your BIOS (${CURRENT_BIOS}) is already at or newer than ${BIOS_VERSION}."
-    read -rp "Continue anyway? (y/N): " CONFIRM
-    if [[ "$CONFIRM" != [yY] ]]; then
-        echo "Nothing to do."
-        exit 0
     fi
 fi
 
@@ -103,6 +93,16 @@ BIOS_FILENAME="ROG-CROSSHAIR-X870E-HERO-ASUS-${BIOS_VERSION}.ZIP"
 
 echo ""
 echo "Selected: BIOS ${BIOS_VERSION} (${BIOS_TYPE}, ${BIOS_DATE}, ${BIOS_AGESA})"
+
+if [[ "$CURRENT_BIOS" == "$BIOS_VERSION" ]] || [[ "$CURRENT_BIOS" -ge "$BIOS_VERSION" ]] 2>/dev/null; then
+    echo ""
+    echo "Your BIOS (${CURRENT_BIOS}) is already at or newer than ${BIOS_VERSION}."
+    read -rp "Continue anyway? (y/N): " CONFIRM
+    if [[ "$CONFIRM" != [yY] ]]; then
+        echo "Nothing to do."
+        exit 0
+    fi
+fi
 echo ""
 
 # --- Step 1: Download BIOS ---
